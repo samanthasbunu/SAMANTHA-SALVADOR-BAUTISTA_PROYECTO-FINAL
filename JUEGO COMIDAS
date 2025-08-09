@@ -1,0 +1,109 @@
+import tkinter as tk
+import random
+
+class Pizza:
+    def __init__(self): 
+        self.nombre = "pizza"
+        self.calorias = 2
+        self.color = "blue"
+
+class Sushi:
+    def __init__(self): 
+        self.nombre = "sushi"
+        self.calorias = 3
+        self.color = "yellow"
+
+class Macaron:
+    def __init__(self): 
+        self.nombre = "macaron"
+        self.calorias = 4
+        self.color = "pink"
+
+class Carro:
+    def __init__(self): 
+        self.nombre = "carro"
+        self.calorias = -1
+        self.color = "red"
+
+class Jugador:
+    def __init__(self, canvas):
+        self.canvas = canvas
+        self.radio = 20
+        self.vidas = 3
+        self.x = 400
+        self.y = 550
+        self.id = self.canvas.create_oval(self.x-self.radio, self.y-self.radio,
+                                         self.x+self.radio, self.y+self.radio, fill="black")
+
+    def mover(self, dx):
+        self.x += dx
+        self.canvas.move(self.id, dx, 0)
+
+    def crecer(self, cantidad):
+        self.radio += cantidad
+        self.canvas.coords(self.id, self.x-self.radio, self.y-self.radio,
+                           self.x+self.radio, self.y+self.radio)
+
+class Comida:
+    def __init__(self, canvas):
+        self.canvas = canvas
+        self.objeto = random.choice([Pizza(), Sushi(), Macaron(), Carro()])
+        self.x = random.randint(20, 780)
+        self.y = 0
+        self.radio = 10
+        self.velocidad = random.randint(3, 6)
+        self.id = self.canvas.create_oval(self.x-self.radio, self.y-self.radio,
+                                         self.x+self.radio, self.y+self.radio, fill=self.objeto.color)
+
+    def mover(self):
+        self.y += self.velocidad
+        self.canvas.move(self.id, 0, self.velocidad)
+
+class Juego:
+    def __init__(self):
+        self.root = tk.Tk()
+        self.root.title("Comida que cae")
+        self.canvas = tk.Canvas(self.root, width=800, height=600, bg="white")
+        self.canvas.pack()
+
+        self.jugador = Jugador(self.canvas)
+        self.comidas = [Comida(self.canvas) for _ in range(5)]
+        self.texto_vidas = self.canvas.create_text(60, 20, text=f"Vidas: {self.jugador.vidas}", font=("Arial", 16))
+
+        self.root.bind("<Left>", lambda e: self.jugador.mover(-20))
+        self.root.bind("<Right>", lambda e: self.jugador.mover(20))
+
+        self.actualizar()
+
+    def actualizar(self):
+        for comida in self.comidas[:]:
+            comida.mover()
+            if self.colision(self.jugador, comida):
+                if comida.objeto.nombre == "carro":
+                    self.jugador.vidas -= 1
+                else:
+                    self.jugador.crecer(comida.objeto.calorias)
+                self.canvas.delete(comida.id)
+                self.comidas.remove(comida)
+                self.comidas.append(Comida(self.canvas))
+            elif comida.y > 600:
+                self.canvas.delete(comida.id)
+                self.comidas.remove(comida)
+                self.comidas.append(Comida(self.canvas))
+
+        self.canvas.itemconfig(self.texto_vidas, text=f"Vidas: {self.jugador.vidas}")
+
+        if self.jugador.vidas <= 0:
+            self.canvas.create_text(400, 300, text="GAME OVER", font=("Arial", 40), fill="red")
+        else:
+            self.root.after(50, self.actualizar)
+
+    def colision(self, jugador, comida):
+        dist = ((jugador.x - comida.x)**2 + (jugador.y - comida.y)**2)**0.5
+        return dist < jugador.radio + comida.radio
+
+    def run(self):
+        self.root.mainloop()
+
+Juego().run()
+
